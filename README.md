@@ -8,7 +8,7 @@ node bin/unjobbed.js scrape https://example.com
 
 The jobs pipeline (`unjobbed run`) defaults to the cold group (13 public APIs/feeds): RemoteOK, Remotive, Himalayas, We Work Remotely, Hacker News "Who is hiring", Greenhouse, Lever, Ashby, SmartRecruiters, Jobvite, Workable, Breezy, and Recruitee. Needs-route boards (LinkedIn, Indeed, and similar) are opt-in behind `residentialOptIn` and are not the advertised default.
 
-The pipeline normalizes, dedupes, and scores the jobs it collects. No third-party actors and no per-result fees. This Actor stays private; it is not a Store listing.
+The pipeline normalizes, dedupes, and scores the jobs it collects. Local jobs runs do not use third-party Actors or per-result fees. The separate Store candidate is restricted to authorized ATS feeds and supplied JSON and is not yet published.
 
 ## Sources and how each one is scraped
 
@@ -19,6 +19,7 @@ The pipeline normalizes, dedupes, and scores the jobs it collects. No third-part
 | HN "Who is hiring" | Latest thread via Algolia API | HTTP | cold |
 | Greenhouse / Lever / Ashby / SmartRecruiters / Jobvite / Workable / Breezy / Recruitee | Company ATS APIs | HTTP | cold |
 | Dice | Dice search API | HTTP | needs-route, opt-in |
+| Workday | Company careers adapter | HTTP | needs-route, opt-in |
 | Wellfound | Server-rendered Apollo cache; browser only after opt-in | HTTP | needs-route, opt-in |
 | BuiltIn | List cards + JSON-LD `JobPosting` | HTTP | needs-route, opt-in |
 | LinkedIn | Public guest API + detail pages | HTTP | needs-route, opt-in |
@@ -37,11 +38,11 @@ node bin/unjobbed.js run
 # results: storage/datasets/default/, summary: storage/key_value_stores/default/SUMMARY.json
 ```
 
-Local scrape needs the Craw host plus `cheerio` / `tsx` / `zod`. Jobs `run` uses optional peers `crawlee`, `apify`, and `playwright` when those packages are installed. `unjobbed scrape` stays on the HTTP template.
+Craw is optional and separately installed: `npm install @agnamo/craw@^0.1.0` only if using `scrape` or `plugins`. If the compatible release is not in your registry, install/link a compatible Craw checkout explicitly. The standalone jobs pipeline does not require it. Jobs `run` uses optional peers `crawlee`, `apify`, and `playwright` when those packages are installed. `unjobbed scrape` stays on the HTTP template.
 
-## Optional private Actor
+## Public Store candidate
 
-The Apify Actor is owner-only convenience, not a Store product. Do not Store-list it or set it public. Local scrape and local `run` do not require a platform push.
+The commercial Actor uses `src/store/main.ts` and `.actor/Dockerfile`, which exclude the optional Craw host. It accepts eight authorized ATS providers (company identifiers only) and supplied JSON; the other local adapters are not exposed. The paid target is $4.71 per 1,000 delivered unique jobs. Local commands and Docker Compose stay separate via `Dockerfile.local`. See [.actor/README.md](.actor/README.md) and [docs/store-release.md](docs/store-release.md) for launch conditions. Do not publish until every gate passes.
 
 ```bash
 node bin/unjobbed.js run
@@ -67,7 +68,9 @@ Salaries are annualized: hourly ×2080, monthly ×12, and so on. Relative dates 
 
 ```
 .actor/            actor.json, input_schema.json, Dockerfile
-src/main.ts        Apify Actor entry (Actor.init → jobs pipeline → Actor.exit)
+src/main.ts        Local jobs entry using the local Apify SDK
+src/store/main.ts  Dedicated hosted Store entry, no Craw host
+src/host/craw.ts    Optional local Craw bridge
 src/pipeline.ts    local jobs pipeline without top-level Actor.init
 src/cli.ts         scrape / doctor / run dispatch
 src/registry.ts    cold group (default run) and needs-route (opt-in) source ids

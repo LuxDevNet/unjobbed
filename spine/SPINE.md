@@ -13,7 +13,7 @@ Canonical map for this package. The same lists are in `spine.json` and `spine.ya
 - unjobbed run on the cold group of 13 public APIs and feeds (in-progress). Dirty tree, not the published tarball.
 - Normalize, dedupe, and score
 - Needs-route boards behind residentialOptIn (planned). Not the default.
-- Optional private Apify Actor, not a Store listing
+- Commercial Apify Actor candidate (authorized ATS and supplied JSON; publication gated)
 
 ## Functions
 
@@ -36,6 +36,6 @@ Canonical map for this package. The same lists are in `spine.json` and `spine.ya
 - unjobbed run → 13 public boards. HTTP and RSS by default. Cold-group run is in-progress in this dirty tree, not the published tarball.
 - needs-route boards → Playwright or guest APIs. Planned. Off until sources and residentialOptIn are both set. Not the default.
 - webhookUrl → an HTTPS endpoint. RFC1918, link-local, loopback, and metadata hosts are rejected.
-- package.json → @agnamo/craw. file:../../Dev/004 Tier Four Projects/craw. Not installable off this machine. Do not publish this tree as 1.1.0.
+- package.json → @agnamo/craw. Optional peer ^0.1.0; no linked host. Only local scrape and plugins load it. Store excludes Craw.
 - local bin → published 1.1.0 bin. Local bin is bin/unjobbed.js. The published tarball bin is src/cli.ts. This working tree is not that tarball.
 - unjobbed → docs/ludvig.json. Strict theme file. No CSS in this repo defines colors, so the theme strings are empty.

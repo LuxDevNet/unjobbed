@@ -4,3 +4,6 @@
 - Keep the published 1.1.0 tarball distinct from this working tree. Published bin is `src/cli.ts`; local bin is `bin/unjobbed.js`.
 - Leave [Dependabot PR #1](https://github.com/LuxDevNet/unjobbed/pull/1) separate. Do not merge it. Do not retarget `origin`.
 - [hosting.md](hosting.md) says the optional `tools` sidecars (SearXNG, Firecrawl) are for later verticals and that W1 does not call them from code yet.
+
+
+Store candidate update: the old local Craw link is removed in favor of an optional host peer; validate the clean lock, standalone tests, explicit Craw integration, hosted build and billing before any publication. See [store-release.md](store-release.md).

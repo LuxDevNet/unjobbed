@@ -1,3 +1,4 @@
 version,date,change
+1.2.1-candidate,2026-12-24,"Integrate PR #2 extractor changes; isolate Craw optional host from local jobs and separate Store entry; authorize ATS and supplied JSON only, stage USD 4.71 per 1000 delivered jobs. Tests and publication pending."
 1.2.0,2026-11-02,"Local pack drops .actor and moves off 1.1.0. @agnamo/craw stays a file: dependency until 0.1.0 is on npm. Do not publish in the same step as craw."
 1.1.0,,"Published tarball differs from this working tree. Local bin is bin/unjobbed.js; published bin is src/cli.ts. @agnamo/craw is file:../../Dev/004 Tier Four Projects/craw."

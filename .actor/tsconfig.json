@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json",
+  "include": [
+    "../src/store/main.ts",
+    "../test/extractors.test.ts",
+    "../test/store.test.ts"
+  ]
+}

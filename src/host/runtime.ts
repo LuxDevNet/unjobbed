@@ -102,7 +102,7 @@ export async function createActorRuntime(): Promise<JobsRuntime> {
     },
     createProxyConfiguration: (config) => Actor.createProxyConfiguration(config as never),
     openKeyValueStore: (name) => Actor.openKeyValueStore(name) as Promise<KeyValueStoreLike>,
-    pushData: (data) => Actor.pushData(data as never),
+    pushData: async (data) => { await Actor.pushData(data as never); },
     setValue: (key, value) => Actor.setValue(key, value),
   };
 }

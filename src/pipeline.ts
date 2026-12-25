@@ -18,15 +18,18 @@ import { mergeSeenIds } from "./template/seen.ts";
 import { isChallengeHtml } from "./template/probe.ts";
 import { pageRecordId, type PageRecord } from "./template/record.ts";
 import { createLocalRuntime, type JobsRuntime } from "./host/runtime.ts";
+import { collectStoreRequests } from "./store/http.ts";
+import { allowedStoreItems, sanitizeStoreJob, type StoreRun } from "./store/policy.ts";
 
-export async function runJobs(rawInput: unknown, runtime?: JobsRuntime): Promise<void> {
+export async function runJobs(rawInput: unknown, runtime?: JobsRuntime, store?: StoreRun): Promise<void> {
 const host = runtime ?? await createLocalRuntime();
 const { log } = host;
 const input = InputSchema.parse(rawInput ?? {});
 const q = toQuery(input);
 if (input.debug) log.setLevel(log.LEVELS?.DEBUG);
 
-log.info("unjobbed pipeline initializing...", {
+if (store) log.info("Unjobbed Store run initializing.");
+else log.info("unjobbed pipeline initializing...", {
   keywords: q.keywords,
   location: q.location,
   country: q.country,
@@ -123,8 +126,10 @@ function routeOf(label: string) {
 }
 
 // ---------------------------------------------------------------- Collect State
-const collected: { source: SourceId; job: RawJob }[] = [];
+const maxRaw = store ? Math.min(3000, store.maxItems * 3 + 100) : Infinity;
+const collected: { source: SourceId; job: RawJob }[] = (store?.feedJobs ?? []).slice(0, maxRaw).map((job) => ({ source: "generic" as const, job }));
 const perSource = new Map<SourceId, number>();
+if (collected.length) perSource.set("generic", collected.length);
 interface DetailedError {
   url: string;
   error: string;
@@ -143,7 +148,7 @@ function handle(label: string, ctx: Ctx): Req[] {
 
   const { jobs, next = [] } = fn(ctx);
   const have = perSource.get(source) ?? 0;
-  const room = Math.max(0, q.maxResultsPerSource - have);
+  const room = Math.max(0, Math.min(q.maxResultsPerSource - have, maxRaw - collected.length));
   const valid = jobs.filter((j) => j && j.title && j.title.trim().length > 0).slice(0, room);
 
   for (const job of valid) {
@@ -173,8 +178,8 @@ const recordFailure = (source: SourceId, url: string, msg: string) => {
   const list = (errors[source] ??= []);
   list.push({
     source,
-    url,
-    error: msg.slice(0, 300),
+    url: store ? "" : url,
+    error: store ? "Source request failed" : msg.slice(0, 300),
     timestamp: new Date().toISOString(),
   });
 };
@@ -212,6 +217,7 @@ log.info(
   } sources`,
 );
 
+async function executeLocalCrawlers() {
 // ---------------------------------------------------------------- Proxies & Queues
 const httpProxy = (input.proxyConfiguration
   ? await host.createProxyConfiguration(input.proxyConfiguration)
@@ -461,6 +467,31 @@ async function getBrowserCrawler() {
   return browser;
 }
 
+// Seed the queues with initial planned requests
+if (httpReqs.length) await httpQueue.addRequests(httpReqs.map(toCrawlee));
+if (browserReqs.length) await browserQueue.addRequests(browserReqs.map(toCrawlee));
+
+// Execute crawlers concurrently and drain all escalated requests
+log.info("Starting crawler execution...");
+await Promise.all([
+  httpReqs.length ? http.run() : null,
+  browserReqs.length ? (await getBrowserCrawler()).run() : null,
+]);
+
+// Drain any late-escalated requests
+while (!(await browserQueue.isFinished()) || !(await httpQueue.isFinished())) {
+  if (!(await httpQueue.isFinished())) {
+    log.info("Draining remaining HTTP queue requests...");
+    await http.run();
+  }
+  if (!(await browserQueue.isFinished())) {
+    log.info("Draining remaining Browser queue requests...");
+    await (await getBrowserCrawler()).run();
+  }
+}
+
+}
+
 let jobs: Job[] = [];
 let summary: Record<string, unknown> | null = null;
 let contextRecords: PageRecord[] = [];
@@ -493,27 +524,16 @@ function jobToPageRecord(job: Job): PageRecord | null {
 }
 
 try {
-// Seed the queues with initial planned requests
-if (httpReqs.length) await httpQueue.addRequests(httpReqs.map(toCrawlee));
-if (browserReqs.length) await browserQueue.addRequests(browserReqs.map(toCrawlee));
-
-// Execute crawlers concurrently and drain all escalated requests
-log.info("Starting crawler execution...");
-await Promise.all([
-  httpReqs.length ? http.run() : null,
-  browserReqs.length ? (await getBrowserCrawler()).run() : null,
-]);
-
-// Drain any late-escalated requests
-while (!(await browserQueue.isFinished()) || !(await httpQueue.isFinished())) {
-  if (!(await httpQueue.isFinished())) {
-    log.info("Draining remaining HTTP queue requests...");
-    await http.run();
-  }
-  if (!(await browserQueue.isFinished())) {
-    log.info("Draining remaining Browser queue requests...");
-    await (await getBrowserCrawler()).run();
-  }
+if (store) {
+  await collectStoreRequests(routedPlan, {
+    handle: (req, body, json) => handle(req.label, {
+      url: req.url, body, json, userData: req.userData ?? {}, q, input,
+    }),
+    failure: (req) => recordFailure(sourceOfLabel(req.label), "", "Source request failed"),
+    stop: () => collected.length >= maxRaw || store.maxItems === 0 || allowedStoreItems(store.maxItems, store.remaining()) === 0,
+  });
+} else {
+  await executeLocalCrawlers();
 }
 
 // ---------------------------------------------------------------- Deduplicate, Normalize, Score
@@ -602,7 +622,7 @@ const NO_GEO = new Set<SourceId>([
   "hackernews",
 ]);
 
-const re = (s: string) => new RegExp(s, "i");
+const re = (s: string) => store ? { test: (value: string) => value.toLowerCase().includes(s.toLowerCase()) } : new RegExp(s, "i");
 const inc = input.titleInclude.map(re);
 const exc = input.titleExclude.map(re);
 const badCo = new Set(input.excludeCompanies.map(normCompany));
@@ -723,7 +743,8 @@ for (const j of jobs) {
   j.scoreReasons = r;
 }
 
-// Incremental mode: state tracking via KeyValueStore
+// Incremental mode: local state only; Store runs do not open named stores.
+if (!store) {
 const state = await host.openKeyValueStore("unjobbed-state");
 const seenKey = `seen-${input.stateKey}`;
 let seenIds = await state.getValue<string[]>(seenKey);
@@ -744,9 +765,22 @@ if (input.onlyNew) {
 const mergedSeen = mergeSeenIds(seenIds, jobs.map((j) => j.id));
 seenTruncated = mergedSeen.seenTruncated;
 await state.setValue(seenKey, mergedSeen.ids);
+}
 
 // Sort highest scored first, tiebreak by newest date
 jobs.sort((a, b) => b.score - a.score || (b.postedAt ?? "").localeCompare(a.postedAt ?? ""));
+
+if (store) {
+  jobs = jobs.map(sanitizeStoreJob).filter((job) => job.url || job.applyUrl).slice(0, store.maxItems);
+  for (const batch of chunkForPushData(jobs)) {
+    const before = await store.delivered();
+    const available = allowedStoreItems(Math.min(batch.length, Math.max(0, store.maxItems - before)), store.remaining());
+    if (available === 0) break;
+    await host.pushData(batch.slice(0, available));
+    if ((await store.delivered()) - before < available) break;
+  }
+  return;
+}
 
 const fullPushBatches = takeFullPushBatches(jobs);
 for (const batch of fullPushBatches.batches) {
@@ -831,8 +865,15 @@ if (Object.keys(errors).length) {
       finishedAt,
     };
 
-  await host.setValue("SUMMARY", finalSummary);
-  await host.setValue("OUTPUT", jobs.slice(0, 50));
-  await host.setValue("CONTEXT", buildContext(contextRecords, contextSummaryInput));
+  if (store) {
+    await host.setValue("SUMMARY", {
+      totalOutput: await store.delivered(), totalRaw: collected.length,
+      perSource: contextSummary.perSource, errors: contextSummary.errors, finishedAt,
+    });
+  } else {
+    await host.setValue("SUMMARY", finalSummary);
+    await host.setValue("OUTPUT", jobs.slice(0, 50));
+    await host.setValue("CONTEXT", buildContext(contextRecords, contextSummaryInput));
+  }
 }
 }

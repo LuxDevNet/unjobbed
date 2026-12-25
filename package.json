@@ -56,19 +56,22 @@
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
-    "@agnamo/craw": "file:../../Dev/004 Tier Four Projects/craw",
     "cheerio": "^1.2.0",
     "p-limit": "^7.3.3",
     "tsx": "^4.23.15",
     "zod": "^4.6.5"
   },
   "peerDependencies": {
+    "@agnamo/craw": "^0.1.0",
     "apify": "^3.7.2",
     "apify-client": "^2.25.0",
     "crawlee": "^3.18.1",
     "playwright": "^1.63.0"
   },
   "peerDependenciesMeta": {
+    "@agnamo/craw": {
+      "optional": true
+    },
     "apify": {
       "optional": true
     },

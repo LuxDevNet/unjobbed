@@ -1,0 +1,9 @@
+FROM apify/actor-node-playwright-chrome:22
+WORKDIR /home/myuser
+COPY --chown=myuser package.json package-lock.json ./
+RUN npm ci --include=dev --ignore-scripts
+COPY --chown=myuser src ./src
+COPY --chown=myuser bin ./bin
+COPY --chown=myuser searches ./searches
+COPY --chown=myuser tsconfig.json ./tsconfig.json
+CMD ["node", "--import", "tsx", "src/main.ts"]

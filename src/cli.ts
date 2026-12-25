@@ -9,6 +9,7 @@ import { launchTui, loadRecentJobs } from "./tui.ts";
 import { buildScrapeInput } from "./cli/scrape-input.ts";
 import { applyCliFlags } from "./cli/flags.ts";
 import { doctorExitCode, formatDoctorOutput, runDoctor } from "./cli/doctor.ts";
+import { loadCraw } from "./host/craw.ts";
 import { WEBHOOK_HELP } from "./output/copy.ts";
 import type { CandidateProfile } from "./pro/ai-matcher.ts";
 
@@ -294,7 +295,7 @@ async function handleScrapeCommand(urls: string[], flags: Record<string, any>) {
     return;
   }
 
-  const { dispatchScrape } = await import("@agnamo/craw");
+  const { dispatchScrape } = await loadCraw();
   const result = await dispatchScrape(input.startUrls, flags, "craw");
   console.log(result.text.replace(/^craw /, "unjobbed "));
   process.exitCode = result.exitCode;
@@ -487,7 +488,7 @@ async function main() {
       await handleDoctorCommand();
       break;
     case "plugins": {
-      const { discoverPlugins } = await import("@agnamo/craw");
+      const { discoverPlugins } = await loadCraw();
       const plugins = await discoverPlugins();
       if (flags.json) process.stdout.write(`${JSON.stringify({ plugins }, null, 2)}\n`);
       else for (const item of plugins) console.log(`${item.id}\t${item.kind}\t${item.npmName}`);

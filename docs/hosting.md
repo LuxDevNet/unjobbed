@@ -26,7 +26,7 @@ node bin/unjobbed.js doctor
 
 Exit code is `0` when nothing fails; warnings do not fail the run.
 
-For multi-board **`run`**, install the optional peers `crawlee`, `apify`, and `playwright` when `doctor` shows you enabled sources that need a browser. The private Actor image in `.actor/Dockerfile` is optional convenience; do not Store-list it.
+For multi-board **`run`**, install the optional peers `crawlee`, `apify`, and `playwright` when `doctor` shows you enabled sources that need a browser. The hosted Store candidate is a separate image in `.actor/Dockerfile`; it must not be published before [the release gate](store-release.md) passes. Local jobs Docker uses `Dockerfile.local` without Craw. `scrape` and `plugins` require an explicitly installed compatible Craw host.
 
 ## `docker-compose.tools.yml` (profiles `core` and `tools`)
 
@@ -34,7 +34,7 @@ This file is the local scraper image plus optional tool sidecars. It does **not*
 
 | Profile | Services | Purpose |
 |---------|----------|---------|
-| `core`  | `core`   | Build from `.actor/Dockerfile`, mount `./storage` → `/storage`, `CRAWLEE_STORAGE_DIR=/storage` |
+| `core`  | `core`   | Build from `Dockerfile.local`, mount `./storage` → `/storage`, `CRAWLEE_STORAGE_DIR=/storage` |
 | `tools` | `searxng`, `firecrawl` | Optional localhost sidecars for later verticals (W1 does not call them from code yet) |
 
 ```bash
@@ -82,6 +82,6 @@ Use **`unjobbed merge`** locally to combine shard outputs after a distributed ru
 |------|----------------|
 | Cold HTTP scrape on laptop | `node bin/unjobbed.js scrape <url>` |
 | Preflight | `node bin/unjobbed.js doctor` |
-| Local actor + storage volume | `docker compose -f docker-compose.tools.yml --profile core up --build` |
+| Local jobs runner + storage volume | `docker compose -f docker-compose.tools.yml --profile core up --build` |
 | SearXNG + Firecrawl on laptop | `docker compose -f docker-compose.tools.yml --profile tools up` |
 | Sharded job crawl | `docker compose -f docker-compose.distributed.yml up --build` |

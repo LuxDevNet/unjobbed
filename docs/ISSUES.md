@@ -9,3 +9,6 @@ This package had no issue list. The lines below are constraints its docs already
 - Needs-route boards are planned. They stay off unless sources names them and residentialOptIn is true.
 - APIFY_TOKEN alone does not unlock those boards.
 - docs/hosting.md says the tools sidecars are not called from code yet.
+
+
+Store candidate update: the old local Craw link is removed in favor of an optional host peer; validate the clean lock, standalone tests, explicit Craw integration, hosted build and billing before any publication. See [store-release.md](store-release.md).

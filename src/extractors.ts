@@ -231,7 +231,7 @@ export function looksLikeJob(o: Item): boolean {
     "salary", "baseSalary", "estimatedSalary", "salarySnippet", "salaryText", "compensation", "jobType",
     "employmentType", "location", "formattedLocation", "jobLocation", "locationName", "candidate_required_location",
     "datePosted", "pubDate", "postedAt", "publication_date", "createdAt", "liveStartAt", "jobkey", "jobKey",
-    "ciphertext", "OrgName", "description", "jobDescription", "snippet", "summary", "applyUrl", "hostedUrl",
+    "ciphertext", "OrgName", "description", "jobDescription", "snippet", "summary", "applyUrl", "apply_url", "hostedUrl",
     "detailsPageUrl", "jobUrl", "url", "link", "isRemote", "remote", "jobLocationType", "workplaceType", "timeType", "workplace_type",
   ];
 
@@ -290,14 +290,14 @@ export function extractLocation(o: Item): string | null {
       o,
       "formattedLocation", "location", "locationName", "jobLocation",
       "city", "location.name", "locationsText", "candidate_required_location",
-      "categories.location", "workLocation", "secondaryLocations.0.location",
+      "categories.location", "workLocation", "secondaryLocations.0.location", "locations.0.label",
     ) || null
   );
 }
 
 /** Extract salary from schema.org MonetaryAmount / PriceSpecification or text strings. */
 export function extractSalary(o: Item) {
-  const baseSalary = first(o, "baseSalary.value", "estimatedSalary.0.value", "baseSalary", "estimatedSalary");
+  const baseSalary = first(o, "baseSalary.value", "estimatedSalary.0.value", "baseSalary", "estimatedSalary", "salary");
   if (baseSalary && typeof baseSalary === "object") {
     const min = num(baseSalary, "minValue", "value", "min");
     const max = num(baseSalary, "maxValue", "value", "max");
@@ -331,18 +331,18 @@ export function extractSalary(o: Item) {
 
 /** Extract employment type from schema.org or custom keys. */
 export function extractEmploymentType(o: Item) {
-  const typeVal = first(o, "employmentType", "jobType", "jobTypes", "commitment", "employment_type", "typeOfEmployment.label", "timeType");
+  const typeVal = first(o, "employmentType", "jobType", "jobTypes", "commitment", "employment_type", "employment_types", "typeOfEmployment.label", "timeType");
   if (Array.isArray(typeVal)) {
     return detectEmploymentType(typeVal.map(String).join(" "));
   }
-  return detectEmploymentType(str(o, "employmentType", "jobType", "jobTypes", "commitment", "employment_type", "typeOfEmployment.label", "timeType"));
+  return detectEmploymentType(str(o, "employmentType", "jobType", "jobTypes", "commitment", "employment_type", "employment_types", "typeOfEmployment.label", "timeType"));
 }
 
 /** Extract work mode from schema.org or custom keys. */
 export function extractWorkMode(o: Item, loc: string | null, title: string) {
   const locType = str(o, "jobLocationType");
   const isTelecommute = locType === "TELECOMMUTE";
-  const workplace = str(o, "workplaceType", "workplace_type", "remoteLocation", "workFromHomeAvailability");
+  const workplace = str(o, "workplaceType", "workplace_type", "work_arrangement", "remoteLocation", "workFromHomeAvailability");
   const isRemoteBool = first(o, "remote", "isRemote", "location.remote") === true;
 
   return detectWorkMode(
@@ -362,9 +362,9 @@ export function genericJob(o: Item, baseUrl: string): RawJob | null {
 
   const location = extractLocation(o);
   const salary = extractSalary(o);
-  const desc = str(o, "description", "descriptionHtml", "descriptionPlain", "jobDescription", "job_description", "snippet", "summary", "content");
+  const desc = str(o, "description", "descriptionHtml", "descriptionPlain", "jobDescription", "job_description", "description_text", "snippet", "summary", "content");
   const rawUrl = str(o, ...URL_KEYS);
-  const rawApplyUrl = str(o, "applyUrl", "applicationLink", "thirdPartyApplyUrl", "externalApplyLink", "directApplyUrl");
+  const rawApplyUrl = str(o, "applyUrl", "apply_url", "applicationLink", "thirdPartyApplyUrl", "externalApplyLink", "directApplyUrl");
 
   return {
     sourceJobId: str(o, "identifier.value", "jobkey", "jobKey", "id", "jobId", "listingId", "guid", "refNumber"),
@@ -374,7 +374,7 @@ export function genericJob(o: Item, baseUrl: string): RawJob | null {
     workMode: extractWorkMode(o, location, title!),
     employmentType: extractEmploymentType(o),
     salary,
-    postedAt: parseDate(first(o, "datePosted", "pubDate", "postedAt", "publication_date", "createdAt", "first_published", "updated_at", "startDate", "date", "postedDate", "releasedDate", "listedAt")),
+    postedAt: parseDate(first(o, "datePosted", "pubDate", "postedAt", "posted_at", "publication_date", "createdAt", "first_published", "updated_at", "startDate", "date", "postedDate", "releasedDate", "listedAt")),
     url: absUrl(rawUrl, baseUrl),
     applyUrl: absUrl(rawApplyUrl, baseUrl),
     description: stripHtml(desc),

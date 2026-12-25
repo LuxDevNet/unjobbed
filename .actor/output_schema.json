@@ -1,12 +1,12 @@
 {
   "actorOutputSchemaVersion": 1,
-  "title": "Page records",
-  "description": "One dataset row per fetched page.",
+  "title": "Normalized jobs",
+  "description": "One unique delivered job per billable default dataset item.",
   "properties": {
     "overview": {
       "type": "string",
-      "title": "Pages",
-      "description": "Dataset view of page records.",
+      "title": "Jobs",
+      "description": "Default dataset of normalized jobs.",
       "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
     }
   }

@@ -1,10 +1,10 @@
 {
   "actorSpecification": 1,
   "name": "unjobbed",
-  "title": "Unjobbed: craw jobs plugin",
-  "description": "Private craw jobs plugin. Default scrape is public pages. The jobs pipeline defaults to public APIs and ATS feeds. Needs-route boards are opt-in. Not a Store listing.",
-  "version": "1.1.0",
-  "buildTag": "latest",
+  "title": "Unjobbed — authorized ATS job normalization",
+  "description": "Normalize, deduplicate and score job listings from authorized company ATS boards and supplied JSON. Bounded HTTPS; no residential proxies or arbitrary URL crawling.",
+  "version": "1.2",
+  "buildTag": "candidate",
   "input": "./input_schema.json",
   "dockerfile": "./Dockerfile",
   "storages": {
@@ -13,10 +13,128 @@
       "views": {
         "overview": {
           "title": "Jobs",
-          "transformation": { "fields": ["score", "title", "company", "location", "workMode", "salary.annualMin", "salary.annualMax", "postedAt", "seenOn", "url", "isNew"] },
-          "display": { "component": "table", "properties": { "url": { "format": "link" } } }
+          "transformation": {
+            "fields": [
+              "score",
+              "title",
+              "company",
+              "location",
+              "workMode",
+              "salary.annualMin",
+              "salary.annualMax",
+              "postedAt",
+              "seenOn",
+              "url",
+              "applyUrl",
+              "description"
+            ]
+          },
+          "display": {
+            "component": "table",
+            "properties": {
+              "url": {
+                "format": "link"
+              },
+              "applyUrl": {
+                "format": "link"
+              }
+            }
+          }
         }
+      },
+      "fields": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "applyUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "postedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workMode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "employmentType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "salary": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "score": {
+            "type": "number"
+          },
+          "seenOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isNew": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "title",
+          "score",
+          "seenOn",
+          "isNew"
+        ]
       }
     }
-  }
+  },
+  "readme": "./README.md",
+  "output": "./output_schema.json",
+  "minMemoryMbytes": 512,
+  "maxMemoryMbytes": 1024,
+  "defaultMemoryMbytes": 512
 }

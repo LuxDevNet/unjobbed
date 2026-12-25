@@ -4,7 +4,7 @@ services:
       - core
     build:
       context: .
-      dockerfile: .actor/Dockerfile
+      dockerfile: Dockerfile.local
     environment:
       - CRAWLEE_STORAGE_DIR=/storage
     volumes:

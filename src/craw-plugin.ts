@@ -7,7 +7,7 @@ export function manifest() {
     name: "unjobbed",
     title: "Craw Jobs",
     description: "Jobs scraper plugin for public APIs, ATS feeds, and opt-in boards. Needs-route boards are not the default.",
-    version: "1.1.0",
+    version: "1.2.1",
     npmName: "@agnamo/craw-jobs",
     kind: "plugin" as const,
     endpoints: ["scrape", "run", "doctor"],

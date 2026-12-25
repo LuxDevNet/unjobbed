@@ -21,7 +21,7 @@ features:
   - unjobbed run on the cold group of 13 public APIs and feeds (in-progress). Dirty tree, not the published tarball.
   - Normalize, dedupe, and score
   - Needs-route boards behind residentialOptIn (planned). Not the default.
-  - Optional private Apify Actor, not a Store listing
+  - Commercial Apify Actor candidate (authorized ATS and supplied JSON; publication gated)
 functions:
   - name: unjobbed scrape
     status: in-progress
@@ -54,7 +54,7 @@ connections:
     how: RFC1918, link-local, loopback, and metadata hosts are rejected.
   - from: package.json
     to: "@agnamo/craw"
-    how: "file:../../Dev/004 Tier Four Projects/craw. Not installable off this machine. Do not publish this tree as 1.1.0."
+    how: "Optional peer ^0.1.0; no linked host. Only local scrape and plugins load it. Store excludes Craw."
   - from: local bin
     to: published 1.1.0 bin
     how: Local bin is bin/unjobbed.js. The published tarball bin is src/cli.ts. This working tree is not that tarball.

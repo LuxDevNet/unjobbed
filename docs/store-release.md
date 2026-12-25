@@ -1,0 +1,24 @@
+# Store release gate — v1.2.1 integration candidate
+
+Status: NOT PUBLISHED. All build, regression, billing and live validation checks must be verified before enabling the Store listing or changing the default build tag.
+
+- Base: local-save-2026-11-12, commit 9f48eb84eae6c7d7bc728a40750acaa7bb23ad91 (package 1.2.1).
+- Contribution: PR #2, codeser / The Jobs API, head 15243aabc70ea115dab092fd078e779bcfdcfa81. Integrate the extractor changes and two original tests without replacing the newer local architecture.
+- Public profile: authorized ATS identifiers and supplied JSON only; no protected source, generic network URL, custom proxy, webhook, file export, named state or regex execution. HTTPS GET to source-specific host/path allowlists, resolve and pin public IPv4, TLS hostname verification, no redirects, no retry/escalation, 64 requests maximum, 120-second network deadline, 32 MiB total network body budget, per-response cap 5 MiB, 20 boards maximum, 1,000 delivered jobs maximum. Public run never invokes the local/browser crawler. 512-1,024 MiB memory.
+- Source rights: ATS public accessibility does not constitute a blanket commercialization or redistribution license. Require customer authorization, review the provider terms and obtain any required permissions before publishing; do not enable third-party aggregator/protected boards until separately cleared. Inputs supplied directly by customers are processed but not fetched.
+- Billing: PAY_PER_EVENT, primary `apify-default-dataset-item` at USD 0.00471 on all tiers; remove/zero all other paid events to retain the per-job rate. Use limited Actor permissions; no owner secrets or custom external keys in hosted runs. Runtime checks actual pricing and charge cap, requires a fresh dataset, and publishes only the default dataset plus counts-only SUMMARY. Staged pricing code is not a live Console change.
+- Platform costs: initially pass platform usage through if real run cost is not validated; disclose this in Store pricing. If all-inclusive pricing is required, do not publish until low-yield and zero-yield tests establish gross margin or approve a separate start event (not included in current pricing gate). No residential proxy costs in public profile.
+
+## Required validation evidence
+
+1. Prove standalone install and jobs tests work without `@agnamo/craw`; verify the optional Craw ^0.1.0 contract against an explicitly installed compatible host and run its integration separately. Root lock candidate removes the old local link; regenerate/verify using npm on a clean checkout. Do not republish either npm package as part of this Actor release.
+2. Run `npm run check` and dependency audit on the actual release source; record all tests and failures. The dedicated Store entry cannot fall back to the unrestricted local crawler; separate local Docker/Compose stays on `src/main.ts`. The Actor Docker build independently derives a lock without the optional Craw peer and runs typecheck plus the extractor and Store regression tests. Verify clean build on Linux and no high/critical production dependency vulnerabilities; do not work around failed build/test gates.
+3. In a private candidate Actor on Apify, set PPE and exact USD 0.00471 event; verify pricing metadata, limited permissions, source authorization, and run inputs. Test 0, 1, 25, and 1,000 delivered rows; duplicate rows, insufficient charges, unsafe destinations and rejected inputs; ensure no alternate full job output and confirm actual charge counts using run records. Test timeout, malformed/oversize upstream and redirects with fixtures. Do not use protected sources or unapproved live endpoints.
+4. Record run usage: billed row count, CUs, external transfer GB, dataset writes, storage, platform costs, charged total and actual payout. Include low-yield/empty results and an authorized representative 1,000-row run. Benchmark at 512 and 1,024 MiB and ensure performance and data quality.
+5. At USD 4.71/1,000, payout after 20% commission is USD 3.768 before platform costs. Break-even total platform cost: USD 0.003768 per delivered job. Target max modeled platform cost USD 1.884/1,000 for a 50% contribution margin after commission. If costs exceed target or zero-yield runs lose money, keep usage pass-through or revisit the pricing policy before publication. Source: https://docs.apify.com/actors/monetize/pricing-and-costs
+6. Preserve the current private/default build until all checks pass. Set the verified candidate as default and publish only after requirements are met. Cancel release if console access, tests, source rights, exact live pricing, or actual cost evidence are unavailable.
+
+## Verification record
+
+- Independent tests: pending (execution environment unavailable).
+- Apify build, price configuration, cost benchmark, publishing: pending (console/API access unavailable).
