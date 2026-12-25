@@ -242,6 +242,13 @@ describe("extractors.ts", () => {
     });
   });
 
+  it("keeps the weekly ceiling when the structured salary has no floor", () => {
+    const salary = { min: 0, max: 1500, currency: "USD", period: "WEEK" };
+    expect(extractSalary({ salary })).toMatchObject({
+      min: null, max: 1500, period: "week", annualMin: null, annualMax: 78000,
+    });
+  });
+
   describe("genericJob", () => {
     it("maps full schema.org JobPosting object to RawJob", () => {
       const raw = {

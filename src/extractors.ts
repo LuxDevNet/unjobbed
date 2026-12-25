@@ -304,7 +304,9 @@ export function extractSalary(o: Item) {
     const period = str(baseSalary, "unitText", "period", "interval") ?? str(o, "baseSalary.unitText", "estimatedSalary.unitText");
     const currency = str(baseSalary, "currency") ?? str(o, "baseSalary.currency", "estimatedSalary.currency");
     if (min != null || max != null) {
-      return buildSalary({ min, max, period, currency });
+      // A zero floor on a Jobs API range means only the ceiling is known.
+      const ceilingOnly = baseSalary === o.salary && min === 0 && max != null && max > 0;
+      return buildSalary({ min: ceilingOnly ? null : min, max, period, currency });
     }
   }
 
