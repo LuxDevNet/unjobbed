@@ -221,6 +221,34 @@ describe("extractors.ts", () => {
     });
   });
 
+  it("reads snake_case job feeds and prefers the posting date over later edits", () => {
+    const [item] = findJobObjects({ jobs: [{
+      title: "Field Engineer", organization: "Example", url: "/jobs/1", apply_url: "/apply/1",
+      locations: [{ label: "Houston, TX" }], description_text: "Inspect equipment.",
+      posted_at: "2026-05-01T00:00:00Z", updated_at: "2026-05-03T00:00:00Z",
+      employment_types: ["FULL_TIME"], work_arrangement: "HYBRID",
+    }] });
+    expect(genericJob(item!, "https://example.com")).toMatchObject({
+      company: "Example", location: "Houston, TX", description: "Inspect equipment.",
+      url: "https://example.com/jobs/1", applyUrl: "https://example.com/apply/1",
+      postedAt: "2026-05-01T00:00:00.000Z", employmentType: "full_time", workMode: "hybrid",
+    });
+  });
+
+  it("uses structured weekly pay instead of guessing from salary text", () => {
+    const salary = { min: 1200, max: 1500, currency: "USD", period: "WEEK", text: "From $1200" };
+    expect(extractSalary({ salary })).toMatchObject({
+      min: 1200, max: 1500, currency: "USD", period: "week", annualMin: 62400, annualMax: 78000,
+    });
+  });
+
+  it("keeps the weekly ceiling when the structured salary has no floor", () => {
+    const salary = { min: 0, max: 1500, currency: "USD", period: "WEEK" };
+    expect(extractSalary({ salary })).toMatchObject({
+      min: null, max: 1500, period: "week", annualMin: null, annualMax: 78000,
+    });
+  });
+
   describe("genericJob", () => {
     it("maps full schema.org JobPosting object to RawJob", () => {
       const raw = {
